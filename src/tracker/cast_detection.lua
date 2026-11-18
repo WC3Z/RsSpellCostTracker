@@ -177,7 +177,7 @@ end
 ---@param old_value integer?
 ---@param new_value integer?
 ---@return SpellCast[]
-function CastDetection:cast_spells(var_name, old_value, new_value)
+function CastDetection:casts_from_change(var_name, old_value, new_value)
     self:remember_cast_tick(var_name, new_value)
 
     local cast = {}

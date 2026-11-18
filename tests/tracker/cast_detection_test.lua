@@ -17,7 +17,7 @@ local spells = { lord_of_bones, animate_dead, vampyrism, penance, darkness }
 
 local function cast_keys(var_name, old_value, new_value)
     local keys = {}
-    for _, spell_cast in ipairs(CastDetection.new(spells):cast_spells(var_name, old_value, new_value)) do
+    for _, spell_cast in ipairs(CastDetection.new(spells):casts_from_change(var_name, old_value, new_value)) do
         table.insert(keys, spell_cast.spell.key)
     end
     return keys
@@ -33,7 +33,7 @@ local function counts_of(cast)
 end
 
 local function cast_counts(var_name, old_value, new_value)
-    return counts_of(CastDetection.new(spells):cast_spells(var_name, old_value, new_value))
+    return counts_of(CastDetection.new(spells):casts_from_change(var_name, old_value, new_value))
 end
 
 -- Sends each { var_name, old_value, new_value } change to one detection and
@@ -42,7 +42,7 @@ local function counts_after(changes)
     local detection = CastDetection.new(spells)
     local cast
     for _, change in ipairs(changes) do
-        cast = detection:cast_spells(change[1], change[2], change[3])
+        cast = detection:casts_from_change(change[1], change[2], change[3])
     end
     return counts_of(cast)
 end

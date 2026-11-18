@@ -1,4 +1,6 @@
 -- Turns the spell totals into the lines of text shown to the player.
+local sets = require("src/tracker/sets")
+
 local totals_text = {}
 
 local billion = 1000000000
@@ -14,7 +16,7 @@ local thousand = 1000
 -- 10 000 000 => 10M
 -- 9 999 999 999 => 9999M
 -- 10 000 000 000 => 10B
----@param gp Integer
+---@param gp integer
 ---@return string
 function totals_text.format_gp_short(gp)
     if gp >= 10 * billion then
@@ -31,7 +33,7 @@ end
 -- Commas go every 3 digits counting from the right, so the digits are
 -- reversed, a comma is added after every 3, and then they're reversed back.
 -- That can leave a comma at the very front (",123"), which is removed.
----@param gp Integer
+---@param gp integer
 ---@return string
 function totals_text.format_gp(gp)
     local digits = tostring(math.floor(gp))
@@ -43,7 +45,7 @@ local format_gp = totals_text.format_gp
 local format_gp_short = totals_text.format_gp_short
 
 -- The full amount, for hovering over a shortened one. nil when it wasn't shortened.
----@param gp Integer
+---@param gp integer
 ---@return string?
 local function full_gp_tooltip(gp)
     local full = format_gp(gp)
@@ -56,7 +58,7 @@ end
 -- A line with the gp shortened the way the game does it, e.g. "Total: 1234K",
 -- with the full amount in a tooltip.
 ---@param label   string Text before the gp
----@param gp      Integer
+---@param gp      integer
 ---@param suffix? string Text after the gp
 ---@return Line
 function totals_text.gp_line(label, gp, suffix)
@@ -93,15 +95,15 @@ local function plural(count, word)
     return count .. " " .. word .. "s"
 end
 
--- The spells that have been cast at least once and that the player wants shown.
+-- The totals of the spells that have been cast at least once and that the player wants shown.
 ---@param spell_totals SpellTotals[]
----@param is_shown     fun(spell: SpellTotals): boolean
+---@param is_shown     fun(totals: SpellTotals): boolean
 ---@return SpellTotals[]
-local function cast_spells(spell_totals, is_shown)
+local function spells_with_casts(spell_totals, is_shown)
     local result = {}
-    for _, spell in ipairs(spell_totals) do
-        if spell.casts > 0 and is_shown(spell) then
-            table.insert(result, spell)
+    for _, totals in ipairs(spell_totals) do
+        if totals.casts > 0 and is_shown(totals) then
+            table.insert(result, totals)
         end
     end
     return result
@@ -135,11 +137,7 @@ local function estimated_line(spells)
         return nil
     end
 
-    local item_names = {}
-    for item_name in pairs(item_set) do
-        table.insert(item_names, item_name)
-    end
-    table.sort(item_names)
+    local item_names = sets.sorted_list(item_set)
     local tooltip = "The part of the cost that uses rough prices, because the real price " .. "wasn't available for: "
         .. table.concat(item_names, ", ")
     local full_gp = full_gp_tooltip(gp)
@@ -169,12 +167,7 @@ local function add_spell_lines(lines, spell, shown)
     end
 
     if shown.runes then
-        local item_names = {}
-        for item_name in pairs(spell.runes_used) do
-            table.insert(item_names, item_name)
-        end
-        table.sort(item_names)
-        for _, item_name in ipairs(item_names) do
+        for _, item_name in ipairs(sets.sorted_list(spell.runes_used)) do
             table.insert(lines, "  " .. item_name .. ": " .. spell.runes_used[item_name])
         end
     end
@@ -193,8 +186,8 @@ end
 function totals_text.lines(spell_totals, shown)
     shown = shown or { casts = true, runes = true, cost = true, total = true }
     local spells_shown = shown.spells or {}
-    local spells = cast_spells(spell_totals, function (spell)
-        return spells_shown[spell.key] ~= false
+    local spells = spells_with_casts(spell_totals, function (totals)
+        return spells_shown[totals.key] ~= false
     end)
 
     if #spells == 0 then
@@ -218,7 +211,7 @@ end
 ---@param spell_totals SpellTotals[]
 ---@return Line[]
 function totals_text.cost_lines(spell_totals)
-    local spells = cast_spells(spell_totals, function () return true end)
+    local spells = spells_with_casts(spell_totals, function () return true end)
 
     if #spells == 0 then
         return { "No spells cast yet" }

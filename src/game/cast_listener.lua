@@ -46,7 +46,7 @@ function cast_listener.start(spells, rune_count_var_ids, on_cast)
     end
 
     Event.VarTransmit.Subscribe(var_subscription_name, function(event)
-        local cast = detection:cast_spells(event.var.configName, event.oldValue, event.newValue)
+        local cast = detection:casts_from_change(event.var.configName, event.oldValue, event.newValue)
         for _, spell_cast in ipairs(cast) do
             if counted_by_runes(spell_cast) then
                 rune_counts:timer_cast(spell_cast, logic_tick)

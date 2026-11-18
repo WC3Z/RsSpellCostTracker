@@ -76,7 +76,8 @@ lua tests/run.lua
 ## Project layout
 
 ```
-main.lua           wires everything together
+main.lua           makes the parts and wires them together
+src/app.lua        what happens on a cast, the clock, a new session or another account, and what the page and windows show
 src/config.lua     spells, rune costs, item ids, shop price multipliers, fallback prices, Necromancy gear
 src/game/          code that talks to the game and gepl
 src/tracker/       cast detection (timers and rune counts), totals, shop pricing and their text (plain Lua, no game calls)

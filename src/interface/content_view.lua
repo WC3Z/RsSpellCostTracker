@@ -80,7 +80,7 @@ function content_view.start(callbacks)
         add_checkbox(settings_page, player_settings.only_stalls_option)
         add_checkbox(settings_page, player_settings.iron_btw_option)
         add_checkbox(settings_page, player_settings.transparent_window_option)
-        for _, option in ipairs(player_settings.options) do
+        for _, option in ipairs(player_settings.part_options) do
             add_checkbox(settings_page, option)
         end
         for _, option in ipairs(player_settings.spell_options) do

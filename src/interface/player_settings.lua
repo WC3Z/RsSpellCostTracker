@@ -2,7 +2,7 @@
 -- game's plugin storage for each game account (see account_storage.lua), so
 -- they're kept between restarts.
 local storage = require("src/game/account_storage")
-local settings = require("src/config")
+local spell_config = require("src/config")
 
 local player_settings = {}
 
@@ -50,18 +50,18 @@ player_settings.transparent_window_option = {
 
 -- What the cost tracker window shows, in the order the checkboxes are shown.
 ---@type PlayerSetting[]
-player_settings.options = {
+player_settings.part_options = {
     { name = "casts", db_key = "showCasts", label = "Show cast count" },
     { name = "runes", db_key = "showRunes", label = "Show rune count" },
     { name = "cost", db_key = "showCost", label = "Show cost" },
     { name = "total", db_key = "showTotalCost", label = "Show total cost" },
 }
 
--- One option per tracked spell, in the order of settings.spells, e.g.
+-- One option per tracked spell, in the order of spell_config.spells, e.g.
 -- { name = "Darkness", db_key = "showDarknessCost", label = "Show Darkness cost" }.
 ---@type PlayerSetting[]
 player_settings.spell_options = {}
-for _, spell in ipairs(settings.spells) do
+for _, spell in ipairs(spell_config.spells) do
     table.insert(player_settings.spell_options, {
         name = spell.key,
         db_key = "show" .. spell.key .. "Cost",
@@ -106,7 +106,7 @@ end
 ---@return ShownParts
 function player_settings.shown()
     local shown = { spells = {} }
-    for _, option in ipairs(player_settings.options) do
+    for _, option in ipairs(player_settings.part_options) do
         shown[option.name] = player_settings.is_on(option)
     end
     for _, option in ipairs(player_settings.spell_options) do

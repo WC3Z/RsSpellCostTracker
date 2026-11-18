@@ -2,6 +2,8 @@
 -- those casts cost at Grand Exchange prices. The number of runes used isn't
 -- stored, since it can be worked out from the number of casts.
 local necro_gear = require("src/tracker/necro_gear")
+local rune_cost = require("src/tracker/rune_cost")
+local sets = require("src/tracker/sets")
 
 -- Gives the price of a rune, or nil when it isn't known.
 ---@alias PriceLookup fun(item_name: RuneName): number?
@@ -20,14 +22,10 @@ local necro_gear = require("src/tracker/necro_gear")
 ---@field name string
 ---@field runes_used table<RuneName, integer> How many of each rune the casts used
 
--- The totals SpellTracker keeps while running. Runes are kept as sets
--- ({ ["Bone rune"] = true }) so adding one twice doesn't list it twice.
----@class RunningTotals
+-- The totals SpellTracker keeps while running: what the casts cost (see rune_cost), and how many
+-- there were.
+---@class RunningTotals: RuneCost
 ---@field casts integer
----@field gp number
----@field estimated_gp number
----@field estimated_items table<RuneName, true>
----@field unpriced_items table<RuneName, true>
 
 ---@class SpellTrackerOptions
 ---@field spells Spell[] The spells to track
@@ -46,27 +44,6 @@ local necro_gear = require("src/tracker/necro_gear")
 local SpellTracker = {}
 SpellTracker.__index = SpellTracker
 
----@param list RuneName[]
----@return table<RuneName, true>
-local function as_set(list)
-    local set = {}
-    for _, item in ipairs(list) do
-        set[item] = true
-    end
-    return set
-end
-
----@param source table<RuneName, true>
----@return RuneName[]
-local function sorted_keys(source)
-    local keys = {}
-    for key in pairs(source) do
-        table.insert(keys, key)
-    end
-    table.sort(keys)
-    return keys
-end
-
 ---@param options SpellTrackerOptions
 ---@return SpellTracker
 function SpellTracker.new(options)
@@ -83,13 +60,9 @@ end
 function SpellTracker:reset()
     self.totals_by_key = {}
     for _, spell in ipairs(self.spells) do
-        self.totals_by_key[spell.key] = {
-            casts = 0,
-            gp = 0,
-            estimated_gp = 0,
-            unpriced_items = {},
-            estimated_items = {},
-        }
+        local totals = rune_cost.none()
+        totals.casts = 0
+        self.totals_by_key[spell.key] = totals
     end
 end
 
@@ -97,40 +70,16 @@ end
 -- restarted. Saved spells that aren't tracked any more are ignored.
 ---@param saved SavedTotals[]
 function SpellTracker:restore(saved)
-    for _, spell in ipairs(saved) do
-        local totals = self.totals_by_key[spell.key]
+    for _, saved_totals in ipairs(saved) do
+        local totals = self.totals_by_key[saved_totals.key]
         if totals then
-            totals.casts = spell.casts
-            totals.gp = spell.gp
+            totals.casts = saved_totals.casts
+            totals.gp = saved_totals.gp
             -- Totals saved before estimated_gp was tracked don't have it.
-            totals.estimated_gp = spell.estimated_gp or 0
-            totals.unpriced_items = as_set(spell.unpriced_items)
-            totals.estimated_items = as_set(spell.estimated_items)
+            totals.estimated_gp = saved_totals.estimated_gp or 0
+            totals.unpriced_items = sets.from_list(saved_totals.unpriced_items)
+            totals.estimated_items = sets.from_list(saved_totals.estimated_items)
         end
-    end
-end
-
--- Adds the cost of some runes to a spell's total. Casts are priced at the
--- moment they happen, so later Grand Exchange price changes don't change what
--- earlier casts cost. If there is no price, the rough price from config.lua is
--- used, and the rune and its cost are marked as estimated.
----@param totals RunningTotals
----@param item_name RuneName
----@param quantity integer
-function SpellTracker:add_cost(totals, item_name, quantity)
-    local price = self.get_price(item_name)
-    if price == nil then
-        price = self.fallback_prices[item_name]
-        if price ~= nil then
-            totals.estimated_items[item_name] = true
-            totals.estimated_gp = totals.estimated_gp + price * quantity
-        end
-    end
-
-    if price then
-        totals.gp = totals.gp + price * quantity
-    else
-        totals.unpriced_items[item_name] = true
     end
 end
 
@@ -142,19 +91,21 @@ end
 --
 -- Returns the spell if the cast was counted, or nil if it was ignored.
 ---@param spell Spell
----@param worn_equipment table<integer, integer> Item id by equipment slot
+---@param worn_item_ids table<integer, integer> Item id by equipment slot
 ---@param casts? integer How many casts to count, e.g. 5 for a multi-cast (1 if left out)
 ---@return Spell?
-function SpellTracker:on_cast(spell, worn_equipment, casts)
+function SpellTracker:on_cast(spell, worn_item_ids, casts)
     casts = casts or 1
-    if spell.can_stall and self.only_stalls() and necro_gear.is_wearing(worn_equipment, self.necro_gear) then
+    if spell.can_stall and self.only_stalls() and necro_gear.is_wearing(worn_item_ids, self.necro_gear) then
         return nil
     end
 
+    -- Casts are priced at the moment they happen, so later Grand Exchange price changes don't
+    -- change what earlier casts cost.
     local totals = self.totals_by_key[spell.key]
     totals.casts = totals.casts + casts
     for item_name, quantity in pairs(spell.runes) do
-        self:add_cost(totals, item_name, quantity * casts)
+        rune_cost.add(totals, item_name, quantity * casts, self.get_price, self.fallback_prices)
     end
     return spell
 end
@@ -184,8 +135,8 @@ function SpellTracker:spell_totals(spell)
         runes_used = runes_used(spell, totals.casts),
         gp = totals.gp,
         estimated_gp = totals.estimated_gp,
-        unpriced_items = sorted_keys(totals.unpriced_items),
-        estimated_items = sorted_keys(totals.estimated_items),
+        unpriced_items = sets.sorted_list(totals.unpriced_items),
+        estimated_items = sets.sorted_list(totals.estimated_items),
     }
 end
 

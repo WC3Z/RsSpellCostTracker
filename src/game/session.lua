@@ -133,8 +133,8 @@ function Session:has_anything()
     if self:minutes() > 0 then
         return true
     end
-    for _, spell in ipairs(self:totals()) do
-        if spell.casts > 0 then
+    for _, totals in ipairs(self:totals()) do
+        if totals.casts > 0 then
             return true
         end
     end
@@ -164,13 +164,13 @@ end
 
 -- Counts a cast the main tracker counted, if the session is running.
 ---@param spell Spell
----@param worn_equipment table<integer, integer> Item id by equipment slot
+---@param worn_item_ids table<integer, integer> Item id by equipment slot
 ---@param casts integer
-function Session:on_cast(spell, worn_equipment, casts)
+function Session:on_cast(spell, worn_item_ids, casts)
     if self:state() ~= "running" then
         return
     end
-    if self.tracker:on_cast(spell, worn_equipment, casts) then
+    if self.tracker:on_cast(spell, worn_item_ids, casts) then
         saved_totals.save(spell, self.tracker:spell_totals(spell), saved_prefix)
     end
 end

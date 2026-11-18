@@ -9,7 +9,7 @@ local function find(options, name)
 end
 
 local function option(name)
-    return find(player_settings.options, name)
+    return find(player_settings.part_options, name)
 end
 
 local function spell_option(key)

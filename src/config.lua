@@ -16,7 +16,7 @@
 ---@field var string The game value that holds the time left
 ---@field mask? integer Picks this spell's part out of the game value
 ---@field shift? integer Picks this spell's part out of the game value
----@field per_cast integer How much one cast adds to the time left
+---@field per_cast integer How much one cast adds to the time left, in the game value's own unit
 ---@field cast_tick_var? string Only Darkness: the game value holding when it was cast
 
 ---@class Settings
@@ -43,7 +43,10 @@ local settings = {
     --             var:           the game value that holds the time left
     --             mask, shift:   some game values hold several things at once;
     --                            these pick out the part that is this spell's time
-    --             per_cast:      how much one cast adds to the time left (12 minutes)
+    --             per_cast:      how much one cast adds to the time left: 12 minutes,
+    --                            in the game value's own unit. Most count 15 seconds
+    --                            at a time (so 48); Darkness counts game ticks of 0.6
+    --                            seconds (so 1200)
     --             cast_tick_var: Darkness stores the moment it runs out instead of
     --                            the time left. To work out the time left we also
     --                            need the moment it was cast, which the game keeps

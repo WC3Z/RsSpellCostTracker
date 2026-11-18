@@ -11,6 +11,8 @@
 -- A prefix keeps a second set of totals apart from the first, e.g. the current
 -- session's totals are saved as "Session.LordOfBones.casts".
 local storage = require("src/game/account_storage")
+local sets = require("src/tracker/sets")
+
 local saved_totals = {}
 
 ---@param prefix string? Put in front of every key, or nil for none
@@ -34,23 +36,13 @@ local function load_count(db_key)
     return math.floor(value + 0.5)
 end
 
----@param list RuneName[]
----@return table<RuneName, true>
-local function as_set(list)
-    local set = {}
-    for _, item in ipairs(list) do
-        set[item] = true
-    end
-    return set
-end
-
 -- Saves one spell's totals.
 ---@param spell Spell
 ---@param totals SavedTotals
 ---@param prefix? string Saves them apart from the main totals, see the top of this file
 function saved_totals.save(spell, totals, prefix)
-    local estimated = as_set(totals.estimated_items)
-    local unpriced = as_set(totals.unpriced_items)
+    local estimated = sets.from_list(totals.estimated_items)
+    local unpriced = sets.from_list(totals.unpriced_items)
 
     storage.set(key(prefix, spell.key, "casts"), totals.casts)
     storage.set(key(prefix, spell.key, "gp"), totals.gp)

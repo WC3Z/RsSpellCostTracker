@@ -21,12 +21,21 @@ local test_files = {
     "tests/interface/content_view_test",
     "tests/interface/cost_tracker_window_test",
     "tests/interface/session_history_window_test",
+    "tests/app_test",
+    "tests/config_test",
 }
 
 local passed, failed = 0, 0
 for _, module_name in ipairs(test_files) do
-    for test_name, test in pairs(require(module_name)) do
-        local ok, err = pcall(test)
+    local tests = require(module_name)
+    -- In alphabetical order, so a run is the same every time.
+    local test_names = {}
+    for test_name in pairs(tests) do
+        table.insert(test_names, test_name)
+    end
+    table.sort(test_names)
+    for _, test_name in ipairs(test_names) do
+        local ok, err = pcall(tests[test_name])
         if ok then
             passed = passed + 1
         else
