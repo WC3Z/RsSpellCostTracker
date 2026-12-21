@@ -84,6 +84,9 @@ function TextLines:set(lines)
         self.rows[i].text.content = ""
         self:set_tooltip(self.rows[i], nil)
     end
+    -- prettyui wraps text to the page's width, but only measures it again
+    -- after a resize or when asked to, so a longer line could be cut off.
+    self.container:RefreshLayout()
 end
 
 return TextLines

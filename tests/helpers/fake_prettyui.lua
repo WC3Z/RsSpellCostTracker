@@ -26,7 +26,7 @@ function Container:AddCheckboxButton(buttons, options)
         text = buttons[1].text,
         selected = buttons[1].selected,
         tooltip = buttons[1].tooltip,
-        width = options.width,
+        max_lines = options.maxLines,
         on_change = options.onChange,
     }
     self.checkboxes[buttons[1].value] = checkbox
@@ -68,6 +68,11 @@ function Container:AddSimpleButton(label, on_click)
     self.buttons[label] = on_click
 end
 
+-- layout_refreshes counts how often prettyui would re-wrap and re-flow the content.
+function Container:RefreshLayout()
+    self.layout_refreshes = self.layout_refreshes + 1
+end
+
 function Container:SetSize(width, height)
     self.root.width = width
     self.root.height = height
@@ -98,7 +103,7 @@ end
 function new_container(kind, parent, options)
     return setmetatable({
         kind = kind, parent = parent, options = options,
-        texts = {}, buttons = {}, sprite_buttons = {}, checkboxes = {}, checkbox_order = {}, shown = 0,
+        texts = {}, buttons = {}, sprite_buttons = {}, checkboxes = {}, checkbox_order = {}, shown = 0, layout_refreshes = 0,
         content = { kind = "content" },
         background = { rgba = 0xFFFFFFFF },
         root = { x = options.x or 80, y = options.y or 80, width = options.width, height = options.height },
@@ -128,16 +133,6 @@ function fake_prettyui.install()
     end
     prettyui = {
         SimpleView = constructor("SimpleView"),
-        -- Measures a checkbox group as 10 per character of its longest label.
-        CheckboxButton = {
-            getSize = function(items)
-                local longest = 0
-                for _, item in ipairs(items) do
-                    longest = math.max(longest, #item.text)
-                end
-                return longest * 10, #items * 22
-            end,
-        },
         Window = constructor("Window"),
         -- Confirm dialogs are added to the created list as { kind = "Confirm", parent, options }.
         Confirm = {

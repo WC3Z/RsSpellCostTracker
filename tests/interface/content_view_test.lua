@@ -162,14 +162,15 @@ function tests.stop_unsubscribes_and_destroys_the_view()
     assert_helpers.equal(next(subscriptions), nil)
 end
 
-function tests.checkboxes_are_as_wide_as_their_label_so_tooltips_show_by_it()
+function tests.checkbox_labels_wrap_instead_of_being_cut_off()
     local subscriptions, created = install_fakes()
     content_view.start(callbacks())
 
     local view = open_page(subscriptions, created)
 
-    local checkbox = settings_tab(view).checkboxes.showCasts
-    assert_helpers.equal(checkbox.width, #"Show cast count" * 10)
+    for _, checkbox in pairs(settings_tab(view).checkboxes) do
+        assert_helpers.equal(checkbox.max_lines, 0)
+    end
     content_view.stop()
 end
 

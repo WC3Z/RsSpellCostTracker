@@ -41,6 +41,16 @@ function tests.blanks_rows_that_are_no_longer_needed()
     assert_helpers.same_lines(view:visible_lines(), { "only cost" })
 end
 
+function tests.re_wraps_the_page_after_changing_lines()
+    local view = new_view()
+    local text = TextLines.new(view)
+
+    text:set({ "a" })
+    text:set({ "a much longer line" })
+
+    assert_helpers.equal(view.layout_refreshes, 2)
+end
+
 function tests.shows_a_line_with_a_tooltip()
     local view = new_view()
     local text = TextLines.new(view)

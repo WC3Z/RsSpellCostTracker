@@ -28,10 +28,9 @@ local function add_checkbox(page, option)
         },
     }
     page:AddCheckboxButton(items, {
-        -- prettyui makes the checkbox as wide as the page unless given a width,
-        -- and shows its tooltip to the right of that, outside the page. Fitted
-        -- to its label, the tooltip shows by the label instead.
-        width = (prettyui.CheckboxButton.getSize(items)),
+        -- The checkbox fills the page, so long labels wrap onto more lines when
+        -- the ribbon is narrow (e.g. the classic interface) instead of being cut off.
+        maxLines = 0,
         onChange = function(_, _, _, selected)
             player_settings.set(option, selected)
             on_settings_changed()
